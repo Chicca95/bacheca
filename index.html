@@ -46,26 +46,23 @@
         <div id="phase-registration" class="space-y-6 no-print">
             <div class="bg-white p-6 rounded-2xl shadow-md border border-zinc-100">
                 <h2 class="text-xl font-black mb-4 flex items-center text-black uppercase tracking-tight">📝 Iscrizione Squadre</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="space-y-4">
-                        <label class="block">
-                            <span class="text-sm font-bold text-zinc-700">Formato Torneo</span>
-                            <select id="tourney-type" class="mt-1 block w-full rounded-xl border-zinc-300 shadow-sm p-3 bg-orange-50/50 font-bold border focus:border-[#F47C20] outline-none">
-                                <option value="2">2 contro 2</option>
-                                <option value="3">3 contro 3</option>
-                                <option value="4">4 contro 4</option>
-                            </select>
-                        </label>
-                        <input type="text" id="team-name" placeholder="Nome Squadra" class="w-full p-3 rounded-xl border border-zinc-200 shadow-sm outline-none focus:border-[#F47C20]">
-                        <input type="tel" id="team-phone" placeholder="Cellulare Referente" class="w-full p-3 rounded-xl border border-zinc-200 shadow-sm outline-none focus:border-[#F47C20]">
-                    </div>
-                    <div id="player-inputs" class="grid grid-cols-2 gap-2"></div>
+                <div class="space-y-4 max-w-xl">
+                    <label class="block">
+                        <span class="text-sm font-bold text-zinc-700">Formato Torneo</span>
+                        <select id="tourney-type" class="mt-1 block w-full rounded-xl border-zinc-300 shadow-sm p-3 bg-orange-50/50 font-bold border focus:border-[#F47C20] outline-none">
+                            <option value="2">2 contro 2</option>
+                            <option value="3">3 contro 3</option>
+                            <option value="4">4 contro 4</option>
+                        </select>
+                    </label>
+                    <input type="text" id="team-name" placeholder="Nome Squadra" class="w-full p-3 rounded-xl border border-zinc-200 shadow-sm outline-none focus:border-[#F47C20]">
                 </div>
-                <button id="add-team-btn" class="w-full mt-6 bg-[#F47C20] text-white font-black py-4 rounded-xl hover:bg-orange-600 shadow-lg transition-all tracking-wider uppercase text-sm">AGGIUNGI SQUADRA</button>
+                
+                <button id="add-team-btn" class="w-full max-w-xl mt-6 bg-[#F47C20] text-white font-black py-4 rounded-xl hover:bg-orange-600 shadow-lg transition-all tracking-wider uppercase text-sm">AGGIUNGI SQUADRA</button>
 
                 <div class="mt-6 pt-6 border-t border-zinc-100">
-                    <label class="block text-sm font-bold text-black mb-1">📋 Importazione Rapida da Google Sheets (Formato Specifico)</label>
-                    <p class="text-xs text-gray-400 mb-2">Seleziona le righe del tuo foglio di calcolo, copiale (`Ctrl+C`) e incollale qui sotto. Il sistema mapperà automaticamente i campi corretti ed escluderà la riga di intestazione se presente.</p>
+                    <label class="block text-sm font-bold text-black mb-1">📋 Importazione Rapida da Google Sheets</label>
+                    <p class="text-xs text-gray-400 mb-2">Seleziona le righe del tuo foglio di calcolo, copiale (`Ctrl+C`) e incollale qui sotto. Il sistema mapperà automaticamente le squadre.</p>
                     <textarea id="import-text" rows="4" placeholder="Incolla qui i dati copiati dallo Sheets..." class="w-full p-3 text-xs border rounded-xl bg-zinc-50 font-mono outline-none focus:bg-white focus:ring-1 focus:ring-[#F47C20] focus:border-[#F47C20] transition-all"></textarea>
                     <button id="btn-import-sheet" class="mt-2 bg-black text-white text-xs px-4 py-2 rounded-xl font-bold hover:bg-zinc-800 transition-all shadow-md uppercase">IMPORTA RIGHE COPIATE</button>
                 </div>
@@ -150,22 +147,17 @@
         let selectedSeeds = [];
         const STORAGE_KEY = 'BeachVolleyManager_Final_2026';
 
-        // --- NUOVA FUNZIONE: Calcolo dinamico del numero di gironi ---
         function getNumGroups() {
             const total = state.teams.length;
-            // Se siamo nel torneo 3x3 e abbiamo esattamente 21 squadre, forza 5 gironi.
             if (state.type === 3 && total === 21) {
                 return 5;
             }
-            // Altrimenti mantiene la logica standard (arrotondamento per eccesso divisione per 4)
             return Math.ceil(total / 4);
         }
-        // -------------------------------------------------------------
 
         window.onload = () => {
             const saved = localStorage.getItem(STORAGE_KEY);
             if (saved) state = JSON.parse(saved);
-            renderPlayerInputs();
             renderTeamList();
             if (state.phase === 'tournament') showTournament();
             if (state.phase === 'seeding') showSeeding();
@@ -175,45 +167,20 @@
 
         document.getElementById('tourney-type').onchange = (e) => {
             state.type = parseInt(e.target.value);
-            renderPlayerInputs();
             save();
         };
-
-        function renderPlayerInputs() {
-            const container = document.getElementById('player-inputs');
-            container.innerHTML = '';
-            for (let i = 1; i <= state.type; i++) {
-                container.innerHTML += `
-                    <div class="space-y-1">
-                        <input type="text" id="p${i}-name" placeholder="Giocatore ${i}" class="w-full p-2 text-sm border border-zinc-200 rounded-lg outline-none focus:border-[#F47C20]">
-                        <input type="text" id="p${i}-size" placeholder="Taglia" class="w-full p-1 text-[10px] border border-zinc-200 rounded bg-zinc-50 uppercase outline-none focus:border-[#F47C20]">
-                    </div>
-                `;
-            }
-        }
 
         document.getElementById('add-team-btn').onclick = () => {
             const name = document.getElementById('team-name').value.trim();
             if (!name) return alert("Inserisci il nome della squadra");
-            
-            const players = [];
-            for (let i = 1; i <= state.type; i++) {
-                players.push({
-                    name: document.getElementById(`p${i}-name`).value || `G${i}`,
-                    size: document.getElementById(`p${i}-size`).value || '-'
-                });
-            }
 
             state.teams.push({
                 id: Date.now() + Math.floor(Math.random() * 1000),
                 name: name,
-                phone: document.getElementById('team-phone').value,
-                players: players,
                 stats: { w: 0, pd: 0, pos: 0 }
             });
 
             document.getElementById('team-name').value = '';
-            document.getElementById('team-phone').value = '';
             renderTeamList();
             save();
         };
@@ -253,31 +220,9 @@
 
                     if (teamNameCandidate.toLowerCase() === 'nome squadra' || line.includes('Informazioni cronologiche')) return;
 
-                    const name = teamNameCandidate; 
-                    const phone = cols[6] ? cols[6] : ''; 
-                    const players = [];
-
-                    if (state.type >= 1) {
-                        const p1Name = cols[2] ? cols[2] : 'G1';
-                        const p1Size = cols[14] ? cols[14].toUpperCase() : '-';
-                        players.push({ name: p1Name, size: p1Size });
-                    }
-
-                    if (state.type >= 2) {
-                        const p2Name = cols[7] ? cols[7] : 'G2';
-                        const p2Size = cols[15] ? cols[15].toUpperCase() : '-';
-                        players.push({ name: p2Name, size: p2Size });
-                    }
-
-                    for (let i = 3; i <= state.type; i++) {
-                        players.push({ name: `G${i}`, size: '-' });
-                    }
-
                     state.teams.push({
                         id: Date.now() + Math.floor(Math.random() * 10000) + count,
-                        name: name,
-                        phone: phone,
-                        players: players,
+                        name: teamNameCandidate,
                         stats: { w: 0, pd: 0, pos: 0 }
                     });
                     count++;
@@ -296,7 +241,6 @@
                 <div class="bg-zinc-50 p-3 rounded-xl border border-zinc-200 flex justify-between items-center">
                     <div>
                         <p class="font-bold text-black">${t.name}</p>
-                        <p class="text-[10px] text-zinc-400 uppercase">${t.players.map(p => p.name).join(' · ')}</p>
                     </div>
                     <button onclick="removeTeam(${t.id})" class="text-zinc-400 hover:text-red-600 transition-all">✕</button>
                 </div>
@@ -372,13 +316,12 @@
             state.matches = {};
             let allMatchesToSchedule = [];
 
-            // 1. GENERAZIONE PARTITE (Algoritmo di Berger / Round Robin)
             for(let g in state.groups) {
                 const teams = state.groups[g];
                 state.matches[g] = [];
 
                 const n = teams.length;
-                const dummy = n % 2 !== 0; // Se dispari, aggiunge una squadra fittizia per il "riposo"
+                const dummy = n % 2 !== 0; 
                 const totalTeams = dummy ? n + 1 : n;
                 const rounds = totalTeams - 1;
                 const matchesPerRound = totalTeams / 2;
@@ -391,7 +334,6 @@
                         const t1 = teamIndices[i];
                         const t2 = teamIndices[totalTeams - 1 - i];
 
-                        // Se nessuna delle due è la squadra "fittizia", crea il match
                         if (t1 !== -1 && t2 !== -1) {
                             let matchObj = {
                                 id: `m-${g}-${t1}-${t2}-${round}`,
@@ -402,7 +344,6 @@
                             allMatchesToSchedule.push(matchObj);
                         }
                     }
-                    // Rotazione di Berger: il primo indice resta fisso, gli altri ruotano in senso orario
                     teamIndices = [
                         teamIndices[0],
                         teamIndices[totalTeams - 1],
@@ -411,7 +352,6 @@
                 }
             }
 
-            // 2. SCHEDULER DEI CAMPI E DEI TURNI (Riposo squadre e Avanzamento Parallelo)
             state.calendar = [];
             let currentTurn = 1;
             let courtCounter = 1;
@@ -424,14 +364,12 @@
 
             while(scheduledMatches < totalMatches) {
                 let assignedInThisTurn = 0;
-                let teamsPlayedThisTurn = new Set(); // Traccia chi sta già giocando in questo turno
+                let teamsPlayedThisTurn = new Set();
                 let safeLoopLimit = 0;
 
-                // Cerca di riempire fino a 4 campi in contemporanea
                 while (assignedInThisTurn < 4 && scheduledMatches < totalMatches) {
                     let matchFound = false;
 
-                    // Ordina i gironi per dare priorità a quelli che hanno giocato meno partite
                     let sortedGroups = [...groupsQueue].sort((a, b) => matchIndexPerGroup[a] - matchIndexPerGroup[b]);
 
                     for (let g of sortedGroups) {
@@ -439,17 +377,14 @@
 
                         const candidateMatch = state.matches[g][matchIndexPerGroup[g]];
 
-                        // Regola D'Oro: le squadre in questo match stanno già giocando su un altro campo in questo stesso turno?
                         if (teamsPlayedThisTurn.has(candidateMatch.t1) || teamsPlayedThisTurn.has(candidateMatch.t2)) {
-                            continue; // Una delle squadre è occupata, passa al girone successivo
+                            continue;
                         }
 
-                        // Match approvato: assegnalo al campo
                         candidateMatch.court = courtCounter;
                         candidateMatch.turno = currentTurn;
                         state.calendar.push(candidateMatch);
 
-                        // Registra le squadre come "occupate" per questo turno
                         teamsPlayedThisTurn.add(candidateMatch.t1);
                         teamsPlayedThisTurn.add(candidateMatch.t2);
 
@@ -461,22 +396,20 @@
 
                         matchFound = true;
 
-                        // Ruota la coda dei gironi per farli girare su tutti i campi
                         groupsQueue = groupsQueue.filter(x => x !== g);
                         groupsQueue.push(g);
 
-                        break; // Interrompe il for per rivalutare le priorità con il nuovo ordinamento
+                        break;
                     }
 
-                    // Se non troviamo match disponibili per colpa di accavallamenti, chiudiamo il turno in anticipo
                     if (!matchFound) break; 
                     
                     safeLoopLimit++;
-                    if (safeLoopLimit > 20) break; // Evita loop infiniti in caso di imprevisti
+                    if (safeLoopLimit > 20) break;
                 }
 
                 currentTurn++;
-                courtCounter = 1; // Resetta il conteggio campi ad ogni nuovo turno per pulizia visiva
+                courtCounter = 1;
             }
 
             showTournament();
