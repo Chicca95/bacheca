@@ -219,11 +219,11 @@
                 // Pulisce le virgolette residue dai singoli campi
                 cols = cols.map(c => c.replace(/^"|"$/g, '').trim());
                 
-                // Verifica la colonna 13 (indice 13 corrisponde alla 14esima colonna)
-                if (cols.length >= 14 && cols[13]) {
-                    const teamNameCandidate = cols[13];
+              // Modifica: prende la 14esima colonna se esiste (vecchio formato), altrimenti prende la prima colonna (lista semplice)
+                let teamNameCandidate = cols.length >= 14 ? cols[13] : cols[0];
 
-                    // Ignora le righe di intestazione standard di Google Forms
+                if (teamNameCandidate) {
+                    // Ignora le righe di intestazione standard di Google Forms o eventuali titoli
                     if (teamNameCandidate.toLowerCase() === 'nome squadra' || line.includes('Informazioni cronologiche') || line.includes('Timestamp')) return;
 
                     state.teams.push({
