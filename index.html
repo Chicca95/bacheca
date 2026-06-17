@@ -7,19 +7,36 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body { font-family: 'Inter', sans-serif; background-color: #f9fafb; }
-        .generated-section, #export-modal, #import-modal { display: none; }
+        .generated-section, .hidden-form, #export-modal, #import-modal { display: none; }
+        .modal-bg { background-color: rgba(0,0,0,0.6); backdrop-filter: blur(2px); }
         .bracket-match { transition: all 0.2s; border-left: 4px solid #e4e4e7; }
         .bracket-match:hover { border-left-color: #F47C20; transform: translateX(4px); }
-        @media print { .no-print { display: none !important; } }
-        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-        input[type=number] { -moz-appearance: textfield; }
+        @media print { .no-print { display: none !important; } .print-only { display: block !important; } }
+        
+        /* Rimozione freccette/spinners dagli input numerici */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
     </style>
 </head>
 <body class="p-4 md:p-8">
-    <div class="max-w-4xl mx-auto">
+    <div class="max-w-6xl mx-auto">
         
         <header class="bg-white p-6 rounded-2xl shadow-lg mb-8 flex justify-between items-center no-print border-l-8 border-[#F47C20]">
-            <h1 class="text-3xl font-black text-black tracking-tight uppercase">BEACH VOLLEY <span class="text-[#F47C20]">PRO</span></h1>
+            <div class="flex items-center gap-4">
+                <div class="w-16 h-16 bg-black rounded-xl flex items-center justify-center flex-shrink-0 text-white font-bold overflow-hidden p-1 border border-zinc-800">
+                    <img src="logo.png" alt="Logo" onerror="this.style.display='none'; this.parentNode.innerHTML='<span class=\'text-[10px] text-[#F47C20] font-black tracking-tighter\'>BEACH</span>'" class="w-full h-full object-contain">
+                </div>
+                <div>
+                    <h1 class="text-3xl font-black text-black tracking-tight uppercase">BEACH VOLLEY <span class="text-[#F47C20]">PRO</span></h1>
+                    <p class="text-gray-500 font-medium text-xs">Multi-format: 2x2 | 3x3 | 4x4</p>
+                </div>
+            </div>
             <div class="flex gap-2">
                 <button onclick="window.print()" class="bg-zinc-100 text-zinc-800 font-bold text-xs px-3 py-2 rounded-xl hover:bg-zinc-200 transition-all">🖨️ Stampa</button>
                 <button id="reset-btn" class="bg-red-50 text-red-600 text-xs px-3 py-2 rounded-xl hover:bg-red-100 font-bold transition-all">Reset</button>
@@ -28,76 +45,783 @@
 
         <div id="phase-registration" class="space-y-6 no-print">
             <div class="bg-white p-6 rounded-2xl shadow-md border border-zinc-100">
-                <h2 class="text-xl font-black mb-4 uppercase tracking-tight">📝 Aggiungi Squadra</h2>
-                <div class="flex gap-2">
-                    <input type="text" id="team-name" placeholder="Nome Squadra" class="flex-grow p-3 rounded-xl border border-zinc-200 shadow-sm outline-none focus:border-[#F47C20]">
-                    <button id="add-team-btn" class="bg-[#F47C20] text-white font-black px-6 rounded-xl hover:bg-orange-600 shadow-lg uppercase text-sm">Aggiungi</button>
+                <h2 class="text-xl font-black mb-4 flex items-center text-black uppercase tracking-tight">📝 Iscrizione Squadre</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-4">
+                        <label class="block">
+                            <span class="text-sm font-bold text-zinc-700">Formato Torneo</span>
+                            <select id="tourney-type" class="mt-1 block w-full rounded-xl border-zinc-300 shadow-sm p-3 bg-orange-50/50 font-bold border focus:border-[#F47C20] outline-none">
+                                <option value="2">2 contro 2</option>
+                                <option value="3">3 contro 3</option>
+                                <option value="4">4 contro 4</option>
+                            </select>
+                        </label>
+                        <input type="text" id="team-name" placeholder="Nome Squadra" class="w-full p-3 rounded-xl border border-zinc-200 shadow-sm outline-none focus:border-[#F47C20]">
+                        <input type="tel" id="team-phone" placeholder="Cellulare Referente" class="w-full p-3 rounded-xl border border-zinc-200 shadow-sm outline-none focus:border-[#F47C20]">
+                    </div>
+                    <div id="player-inputs" class="grid grid-cols-2 gap-2"></div>
                 </div>
+                <button id="add-team-btn" class="w-full mt-6 bg-[#F47C20] text-white font-black py-4 rounded-xl hover:bg-orange-600 shadow-lg transition-all tracking-wider uppercase text-sm">AGGIUNGI SQUADRA</button>
 
-                <div class="mt-8 pt-6 border-t border-zinc-100">
-                    <label class="block text-sm font-bold text-black mb-1">📋 Importazione Rapida</label>
-                    <p class="text-xs text-gray-400 mb-2">Copia una colonna di nomi da Excel/Sheets e incollala qui sotto. Ogni riga verrà considerata come una squadra.</p>
-                    <textarea id="import-text" rows="3" placeholder="Incolla qui l'elenco dei nomi delle squadre..." class="w-full p-3 text-sm border rounded-xl bg-zinc-50 outline-none focus:bg-white focus:ring-1 focus:ring-[#F47C20]"></textarea>
-                    <button id="btn-import-sheet" class="mt-2 bg-black text-white text-xs px-4 py-2 rounded-xl font-bold hover:bg-zinc-800 uppercase">IMPORTA LISTA</button>
+                <div class="mt-6 pt-6 border-t border-zinc-100">
+                    <label class="block text-sm font-bold text-black mb-1">📋 Importazione Rapida da Google Sheets (Formato Specifico)</label>
+                    <p class="text-xs text-gray-400 mb-2">Seleziona le righe del tuo foglio di calcolo, copiale (`Ctrl+C`) e incollale qui sotto. Il sistema mapperà automaticamente i campi corretti ed escluderà la riga di intestazione se presente.</p>
+                    <textarea id="import-text" rows="4" placeholder="Incolla qui i dati copiati dallo Sheets..." class="w-full p-3 text-xs border rounded-xl bg-zinc-50 font-mono outline-none focus:bg-white focus:ring-1 focus:ring-[#F47C20] focus:border-[#F47C20] transition-all"></textarea>
+                    <button id="btn-import-sheet" class="mt-2 bg-black text-white text-xs px-4 py-2 rounded-xl font-bold hover:bg-zinc-800 transition-all shadow-md uppercase">IMPORTA RIGHE COPIATE</button>
                 </div>
             </div>
 
             <div class="bg-white p-6 rounded-2xl shadow-md border border-zinc-100">
-                <h2 class="text-xl font-black text-black mb-4 uppercase tracking-tight">Squadre (<span id="count" class="text-[#F47C20]">0</span>)</h2>
-                <div id="team-list" class="grid grid-cols-2 md:grid-cols-3 gap-3"></div>
-                <button id="btn-to-seeding" disabled class="w-full mt-8 bg-black text-white font-black py-4 rounded-xl disabled:bg-zinc-100 disabled:text-zinc-400 transition-all uppercase tracking-wider text-sm">PROCEDI AL SETUP</button>
+                <h2 class="text-xl font-black text-black mb-4 uppercase tracking-tight">Squadre Iscritte (<span id="count" class="text-[#F47C20]">0</span>/24)</h2>
+                <div id="team-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                <button id="btn-to-seeding" disabled class="w-full mt-8 bg-black text-white font-black py-4 rounded-xl disabled:bg-zinc-100 disabled:text-zinc-400 transition-all uppercase tracking-wider text-sm">PROCEDI AL SETUP (Min. 12 squadre)</button>
             </div>
         </div>
 
-        <div id="phase-seeding" class="generated-section bg-white p-6 rounded-2xl shadow-md border border-zinc-100">...</div>
-        <div id="phase-tournament" class="generated-section space-y-8">...</div>
+        <div id="phase-seeding" class="generated-section bg-white p-6 rounded-2xl shadow-md no-print border border-zinc-100">
+            <h2 class="text-xl font-black text-black mb-2 uppercase tracking-tight">Seleziona le Teste di Serie</h2>
+            <p id="seed-info" class="text-gray-500 text-sm mb-6"></p>
+            <div id="seed-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3"></div>
+            <button id="btn-generate-groups" class="w-full mt-8 bg-[#F47C20] text-white font-black py-4 rounded-xl hover:bg-orange-600 shadow-lg uppercase tracking-wider text-sm">GENERA GIRONI E CALENDARIO</button>
+        </div>
+
+        <div id="phase-tournament" class="generated-section space-y-8">
+            
+            <section class="bg-white p-6 rounded-2xl shadow-xl border border-zinc-100">
+                <h2 class="text-2xl font-black text-black mb-4 uppercase tracking-tight">Classifica Generale Live</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="text-zinc-400 text-xs uppercase tracking-widest border-b border-zinc-100">
+                                <th class="pb-3">Pos</th>
+                                <th class="pb-3">Squadra</th>
+                                <th class="pb-3 text-center">Girone</th>
+                                <th class="pb-3 text-center">Pos Girone</th>
+                                <th class="pb-3 text-center">Vittorie</th>
+                                <th class="pb-3 text-center">Diff. Punti</th>
+                                <th class="pb-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ranking-table-body" class="font-medium text-sm"></tbody>
+                    </table>
+                </div>
+                <div class="mt-6 flex justify-center no-print">
+                    <button id="btn-finalize-groups" class="bg-black text-white px-10 py-4 rounded-2xl font-black hover:bg-zinc-800 shadow-xl transition-transform hover:scale-105 uppercase tracking-wider text-sm">CHIUDI GIRONI E CREA TABELLONI CONSECUTIVI</button>
+                </div>
+            </section>
+
+            <section class="bg-white p-6 rounded-2xl shadow-md border border-zinc-100">
+                <h2 class="text-2xl font-black text-black mb-4 uppercase tracking-tight flex items-center gap-2">📅 Calendario Incontri Ufficiale (4 Campi)</h2>
+                <div id="calendar-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+            </section>
+
+            <div id="groups-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+            <div id="knockout-section" class="generated-section grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-lg border-t-8 border-amber-500">
+                    <h3 class="text-xl font-black mb-6 text-center text-amber-600 uppercase tracking-tight">🏆 TABELLONE GOLD</h3>
+                    <div id="gold-bracket" class="space-y-4"></div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-lg border-t-8 border-zinc-400">
+                    <h3 class="text-xl font-black mb-6 text-center text-zinc-500 uppercase tracking-tight">🥈 TABELLONE SILVER</h3>
+                    <div id="silver-bracket" class="space-y-4"></div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-lg border-t-8 border-amber-800">
+                    <h3 class="text-xl font-black mb-6 text-center text-amber-900 uppercase tracking-tight">🥉 TABELLONE BRONZE</h3>
+                    <div id="bronze-bracket" class="space-y-4"></div>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <script>
-        let state = { teams: [], groups: {}, matches: {}, calendar: [], phase: 'registration', knockout: null, fullRanking: [] };
-        const STORAGE_KEY = 'BeachVolleyManager_Simple_2026';
-
-        // --- LOGICA SEMPLIFICATA ---
-        document.getElementById('add-team-btn').onclick = () => {
-            const name = document.getElementById('team-name').value.trim();
-            if (!name) return;
-            addTeam(name);
-            document.getElementById('team-name').value = '';
+        let state = {
+            teams: [],
+            groups: {},
+            matches: {},
+            calendar: [],
+            type: 2,
+            phase: 'registration',
+            knockout: null,
+            fullRanking: []
         };
 
-        function addTeam(name) {
-            state.teams.push({ id: Date.now() + Math.random(), name: name, stats: { w: 0, pd: 0, pos: 0 } });
+        let selectedSeeds = [];
+        const STORAGE_KEY = 'BeachVolleyManager_Final_2026';
+
+        // --- NUOVA FUNZIONE: Calcolo dinamico del numero di gironi ---
+        function getNumGroups() {
+            const total = state.teams.length;
+            // Se siamo nel torneo 3x3 e abbiamo esattamente 21 squadre, forza 5 gironi.
+            if (state.type === 3 && total === 21) {
+                return 5;
+            }
+            // Altrimenti mantiene la logica standard (arrotondamento per eccesso divisione per 4)
+            return Math.ceil(total / 4);
+        }
+        // -------------------------------------------------------------
+
+        window.onload = () => {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) state = JSON.parse(saved);
+            renderPlayerInputs();
+            renderTeamList();
+            if (state.phase === 'tournament') showTournament();
+            if (state.phase === 'seeding') showSeeding();
+        };
+
+        function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+        document.getElementById('tourney-type').onchange = (e) => {
+            state.type = parseInt(e.target.value);
+            renderPlayerInputs();
+            save();
+        };
+
+        function renderPlayerInputs() {
+            const container = document.getElementById('player-inputs');
+            container.innerHTML = '';
+            for (let i = 1; i <= state.type; i++) {
+                container.innerHTML += `
+                    <div class="space-y-1">
+                        <input type="text" id="p${i}-name" placeholder="Giocatore ${i}" class="w-full p-2 text-sm border border-zinc-200 rounded-lg outline-none focus:border-[#F47C20]">
+                        <input type="text" id="p${i}-size" placeholder="Taglia" class="w-full p-1 text-[10px] border border-zinc-200 rounded bg-zinc-50 uppercase outline-none focus:border-[#F47C20]">
+                    </div>
+                `;
+            }
+        }
+
+        document.getElementById('add-team-btn').onclick = () => {
+            const name = document.getElementById('team-name').value.trim();
+            if (!name) return alert("Inserisci il nome della squadra");
+            
+            const players = [];
+            for (let i = 1; i <= state.type; i++) {
+                players.push({
+                    name: document.getElementById(`p${i}-name`).value || `G${i}`,
+                    size: document.getElementById(`p${i}-size`).value || '-'
+                });
+            }
+
+            state.teams.push({
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                name: name,
+                phone: document.getElementById('team-phone').value,
+                players: players,
+                stats: { w: 0, pd: 0, pos: 0 }
+            });
+
+            document.getElementById('team-name').value = '';
+            document.getElementById('team-phone').value = '';
             renderTeamList();
             save();
-        }
+        };
 
         document.getElementById('btn-import-sheet').onclick = () => {
             const text = document.getElementById('import-text').value.trim();
-            if (!text) return;
+            if (!text) return alert("Incolla del testo valido prima!");
+
             const lines = text.split('\n');
+            let count = 0;
+
             lines.forEach(line => {
-                const name = line.trim();
-                if (name.length > 0) addTeam(name);
+                let cols = line.split('\t');
+                
+                if (cols.length < 5) {
+                    cols = [];
+                    let current = '';
+                    let inQuotes = false;
+                    for (let i = 0; i < line.length; i++) {
+                        let char = line[i];
+                        if (char === '"') {
+                            inQuotes = !inQuotes;
+                        } else if (char === ',' && !inQuotes) {
+                            cols.push(current.trim());
+                            current = '';
+                        } else {
+                            current += char;
+                        }
+                    }
+                    cols.push(current.trim());
+                }
+                
+                cols = cols.map(c => c.replace(/^"|"$/g, '').trim());
+                
+                if (cols.length >= 14 && cols[13]) {
+                    const teamNameCandidate = cols[13];
+
+                    if (teamNameCandidate.toLowerCase() === 'nome squadra' || line.includes('Informazioni cronologiche')) return;
+
+                    const name = teamNameCandidate; 
+                    const phone = cols[6] ? cols[6] : ''; 
+                    const players = [];
+
+                    if (state.type >= 1) {
+                        const p1Name = cols[2] ? cols[2] : 'G1';
+                        const p1Size = cols[14] ? cols[14].toUpperCase() : '-';
+                        players.push({ name: p1Name, size: p1Size });
+                    }
+
+                    if (state.type >= 2) {
+                        const p2Name = cols[7] ? cols[7] : 'G2';
+                        const p2Size = cols[15] ? cols[15].toUpperCase() : '-';
+                        players.push({ name: p2Name, size: p2Size });
+                    }
+
+                    for (let i = 3; i <= state.type; i++) {
+                        players.push({ name: `G${i}`, size: '-' });
+                    }
+
+                    state.teams.push({
+                        id: Date.now() + Math.floor(Math.random() * 10000) + count,
+                        name: name,
+                        phone: phone,
+                        players: players,
+                        stats: { w: 0, pd: 0, pos: 0 }
+                    });
+                    count++;
+                }
             });
+
             document.getElementById('import-text').value = '';
-            alert("Squadre importate!");
+            renderTeamList();
+            save();
+            alert(`Importate con successo ${count} squadre ri-mappate correttamente!`);
         };
 
         function renderTeamList() {
             const list = document.getElementById('team-list');
             list.innerHTML = state.teams.map(t => `
-                <div class="bg-zinc-50 p-3 rounded-lg border border-zinc-200 flex justify-between items-center text-sm">
-                    <span class="font-bold truncate">${t.name}</span>
-                    <button onclick="removeTeam(${t.id})" class="text-zinc-400 hover:text-red-600">✕</button>
+                <div class="bg-zinc-50 p-3 rounded-xl border border-zinc-200 flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-black">${t.name}</p>
+                        <p class="text-[10px] text-zinc-400 uppercase">${t.players.map(p => p.name).join(' · ')}</p>
+                    </div>
+                    <button onclick="removeTeam(${t.id})" class="text-zinc-400 hover:text-red-600 transition-all">✕</button>
                 </div>
             `).join('');
             document.getElementById('count').innerText = state.teams.length;
-            document.getElementById('btn-to-seeding').disabled = state.teams.length < 4;
+            document.getElementById('btn-to-seeding').disabled = state.teams.length < 12;
         }
 
-        // Mantenere il resto delle funzioni (showSeeding, generateGroups, ecc.) 
-        // eliminando semplicemente i riferimenti a 'players' e 'phone' dagli oggetti t.
-        // ...
+        window.removeTeam = (id) => {
+            state.teams = state.teams.filter(t => t.id !== id);
+            renderTeamList();
+            save();
+        };
+
+        document.getElementById('btn-to-seeding').onclick = showSeeding;
+
+        function showSeeding() {
+            state.phase = 'seeding';
+            document.getElementById('phase-registration').style.display = 'none';
+            document.getElementById('phase-seeding').style.display = 'block';
+            
+            selectedSeeds = [];
+            const numGroups = getNumGroups();
+            document.getElementById('seed-info').innerText = `Il torneo avrà ${numGroups} gironi. Clicca sulle squadre nell'ordine desiderato per stabilire le teste di serie (La prima andrà nel girone A, la seconda nel B, ecc.).`;
+            
+            renderSeedGrid();
+        }
+
+        function renderSeedGrid() {
+            const grid = document.getElementById('seed-grid');
+            grid.innerHTML = state.teams.map(t => {
+                const idx = selectedSeeds.indexOf(t.id);
+                const isSelected = idx !== -1;
+                const letter = isSelected ? String.fromCharCode(65 + idx) : '';
+                return `
+                    <div onclick="toggleSeed(${t.id})" class="p-3 border rounded-xl flex items-center justify-between cursor-pointer transition-all ${isSelected ? 'bg-orange-50 border-[#F47C20] font-bold text-black' : 'bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700'}">
+                        <span class="text-sm">${t.name}</span>
+                        ${isSelected ? `<span class="bg-[#F47C20] text-white text-xs px-2 py-0.5 rounded-full font-black">Girone ${letter}</span>` : `<span class="w-4 h-4 border border-zinc-300 rounded-full"></span>`}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.toggleSeed = (id) => {
+            const numGroups = getNumGroups();
+            const idx = selectedSeeds.indexOf(id);
+            if (idx !== -1) {
+                selectedSeeds.splice(idx, 1);
+            } else {
+                if (selectedSeeds.length >= numGroups) {
+                    alert(`Massimo ${numGroups} teste di serie consentite per questa configurazione!`);
+                    return;
+                }
+                selectedSeeds.push(id);
+            }
+            renderSeedGrid();
+        };
+
+     document.getElementById('btn-generate-groups').onclick = () => {
+            const numGroups = getNumGroups();
+            if (selectedSeeds.length !== numGroups) return alert(`Seleziona esattamente ${numGroups} teste di serie!`);
+
+            const seeds = selectedSeeds.map(id => state.teams.find(t => t.id === id));
+            const others = state.teams.filter(t => !selectedSeeds.includes(t.id)).sort(() => Math.random() - 0.5);
+            
+            const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+            state.groups = {};
+            for(let i=0; i<numGroups; i++) state.groups[letters[i]] = [];
+
+            seeds.forEach((s, i) => state.groups[letters[i]].push({...s, stats: {w:0, pd:0, pos:0}}));
+            others.forEach((o, i) => state.groups[letters[i % numGroups]].push({...o, stats: {w:0, pd:0, pos:0}}));
+
+            state.matches = {};
+            let allMatchesToSchedule = [];
+
+            // 1. GENERAZIONE PARTITE (Algoritmo di Berger / Round Robin)
+            for(let g in state.groups) {
+                const teams = state.groups[g];
+                state.matches[g] = [];
+
+                const n = teams.length;
+                const dummy = n % 2 !== 0; // Se dispari, aggiunge una squadra fittizia per il "riposo"
+                const totalTeams = dummy ? n + 1 : n;
+                const rounds = totalTeams - 1;
+                const matchesPerRound = totalTeams / 2;
+
+                let teamIndices = Array.from(Array(n).keys());
+                if (dummy) teamIndices.push(-1); 
+
+                for (let round = 0; round < rounds; round++) {
+                    for (let i = 0; i < matchesPerRound; i++) {
+                        const t1 = teamIndices[i];
+                        const t2 = teamIndices[totalTeams - 1 - i];
+
+                        // Se nessuna delle due è la squadra "fittizia", crea il match
+                        if (t1 !== -1 && t2 !== -1) {
+                            let matchObj = {
+                                id: `m-${g}-${t1}-${t2}-${round}`,
+                                t1: teams[t1].name, t2: teams[t2].name,
+                                s1: null, s2: null, group: g, court: null, turno: null
+                            };
+                            state.matches[g].push(matchObj);
+                            allMatchesToSchedule.push(matchObj);
+                        }
+                    }
+                    // Rotazione di Berger: il primo indice resta fisso, gli altri ruotano in senso orario
+                    teamIndices = [
+                        teamIndices[0],
+                        teamIndices[totalTeams - 1],
+                        ...teamIndices.slice(1, totalTeams - 1)
+                    ];
+                }
+            }
+
+            // 2. SCHEDULER DEI CAMPI E DEI TURNI (Riposo squadre e Avanzamento Parallelo)
+            state.calendar = [];
+            let currentTurn = 1;
+            let courtCounter = 1;
+            let groupsQueue = Object.keys(state.groups); 
+            let matchIndexPerGroup = {};
+            groupsQueue.forEach(g => matchIndexPerGroup[g] = 0);
+
+            let totalMatches = allMatchesToSchedule.length;
+            let scheduledMatches = 0;
+
+            while(scheduledMatches < totalMatches) {
+                let assignedInThisTurn = 0;
+                let teamsPlayedThisTurn = new Set(); // Traccia chi sta già giocando in questo turno
+                let safeLoopLimit = 0;
+
+                // Cerca di riempire fino a 4 campi in contemporanea
+                while (assignedInThisTurn < 4 && scheduledMatches < totalMatches) {
+                    let matchFound = false;
+
+                    // Ordina i gironi per dare priorità a quelli che hanno giocato meno partite
+                    let sortedGroups = [...groupsQueue].sort((a, b) => matchIndexPerGroup[a] - matchIndexPerGroup[b]);
+
+                    for (let g of sortedGroups) {
+                        if (matchIndexPerGroup[g] >= state.matches[g].length) continue;
+
+                        const candidateMatch = state.matches[g][matchIndexPerGroup[g]];
+
+                        // Regola D'Oro: le squadre in questo match stanno già giocando su un altro campo in questo stesso turno?
+                        if (teamsPlayedThisTurn.has(candidateMatch.t1) || teamsPlayedThisTurn.has(candidateMatch.t2)) {
+                            continue; // Una delle squadre è occupata, passa al girone successivo
+                        }
+
+                        // Match approvato: assegnalo al campo
+                        candidateMatch.court = courtCounter;
+                        candidateMatch.turno = currentTurn;
+                        state.calendar.push(candidateMatch);
+
+                        // Registra le squadre come "occupate" per questo turno
+                        teamsPlayedThisTurn.add(candidateMatch.t1);
+                        teamsPlayedThisTurn.add(candidateMatch.t2);
+
+                        matchIndexPerGroup[g]++;
+                        scheduledMatches++;
+                        assignedInThisTurn++;
+                        courtCounter++;
+                        if (courtCounter > 4) courtCounter = 1;
+
+                        matchFound = true;
+
+                        // Ruota la coda dei gironi per farli girare su tutti i campi
+                        groupsQueue = groupsQueue.filter(x => x !== g);
+                        groupsQueue.push(g);
+
+                        break; // Interrompe il for per rivalutare le priorità con il nuovo ordinamento
+                    }
+
+                    // Se non troviamo match disponibili per colpa di accavallamenti, chiudiamo il turno in anticipo
+                    if (!matchFound) break; 
+                    
+                    safeLoopLimit++;
+                    if (safeLoopLimit > 20) break; // Evita loop infiniti in caso di imprevisti
+                }
+
+                currentTurn++;
+                courtCounter = 1; // Resetta il conteggio campi ad ogni nuovo turno per pulizia visiva
+            }
+
+            showTournament();
+        };
+
+        function showTournament() {
+            state.phase = 'tournament';
+            document.querySelectorAll('.generated-section').forEach(s => s.style.display = 'none');
+            document.getElementById('phase-registration').style.display = 'none';
+            document.getElementById('phase-tournament').style.display = 'block';
+            if (state.knockout) document.getElementById('knockout-section').style.display = 'grid';
+            
+            renderGroups();
+            renderCalendar();
+            updateRanking();
+            if (state.knockout) renderBrackets();
+            save();
+        }
+
+        function renderCalendar() {
+            const container = document.getElementById('calendar-grid');
+            if (!container || !state.calendar) return;
+
+            const turns = {};
+            state.calendar.forEach(m => {
+                if (!turns[m.turno]) turns[m.turno] = [];
+                turns[m.turno].push(m);
+            });
+
+            container.innerHTML = Object.keys(turns).sort((a,b)=>a-b).map(tNum => `
+                <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 shadow-sm">
+                    <h4 class="font-black text-black text-xs mb-3 border-b border-zinc-200 pb-1 uppercase tracking-wider">TURNO ${tNum}</h4>
+                    <div class="space-y-3">
+                        ${turns[tNum].map(m => `
+                            <div class="bg-white p-2 rounded shadow-xs border-l-4 border-[#F47C20] text-[11px]">
+                                <div class="flex justify-between font-bold text-zinc-400 text-[9px] mb-1">
+                                    <span>GIRONE ${m.group}</span>
+                                    <span class="text-[#F47C20] font-black">CAMPO ${m.court}</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="truncate font-bold text-zinc-700 w-16 text-right">${m.t1}</span>
+                                    <div class="flex gap-0.5">
+                                        <input type="number" min="0" value="${m.s1 ?? ''}" onchange="setScore('${m.group}','${m.id}',1,this.value)" class="w-8 text-center border border-zinc-200 rounded font-black p-0.5 text-xs bg-zinc-50 focus:bg-white focus:border-[#F47C20] outline-none">
+                                        <input type="number" min="0" value="${m.s2 ?? ''}" onchange="setScore('${m.group}','${m.id}',2,this.value)" class="w-8 text-center border border-zinc-200 rounded font-black p-0.5 text-xs bg-zinc-50 focus:bg-white focus:border-[#F47C20] outline-none">
+                                    </div>
+                                    <span class="truncate font-bold text-zinc-700 w-16 text-left">${m.t2}</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderGroups() {
+            const grid = document.getElementById('groups-grid');
+            grid.innerHTML = '';
+            for(let g in state.groups) {
+                let html = `
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-zinc-100">
+                        <h3 class="font-black text-black border-l-4 border-[#F47C20] pl-2 mb-4 pb-0.5 uppercase tracking-tight text-md">GIRONE ${g}</h3>
+                        <div class="space-y-3 mb-6">`;
+                
+                state.matches[g].forEach(m => {
+                    html += `
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <span class="w-24 truncate font-bold text-zinc-700 text-right">${m.t1}</span>
+                            <div class="flex gap-1">
+                                <input type="number" min="0" value="${m.s1??''}" onchange="setScore('${g}','${m.id}',1,this.value)" class="w-10 p-1 border border-zinc-200 rounded text-center font-bold bg-zinc-50 focus:bg-white outline-none focus:border-[#F47C20]">
+                                <input type="number" min="0" value="${m.s2??''}" onchange="setScore('${g}','${m.id}',2,this.value)" class="w-10 p-1 border border-zinc-200 rounded text-center font-bold bg-zinc-50 focus:bg-white outline-none focus:border-[#F47C20]">
+                            </div>
+                            <span class="w-24 truncate font-bold text-zinc-700 text-left">${m.t2}</span>
+                        </div>`;
+                });
+
+                html += `</div>
+                        <table class="w-full text-[10px] text-zinc-500">
+                            <thead><tr class="border-b border-zinc-100 text-zinc-400"><th class="text-left pb-1 uppercase">SQUADRA</th><th class="text-center pb-1">V</th><th class="text-center pb-1">DIFF</th></tr></thead>
+                            <tbody>${renderGroupTable(g)}</tbody>
+                        </table>
+                    </div>`;
+                grid.innerHTML += html;
+            }
+        }
+
+        function renderGroupTable(g) {
+            const sorted = [...state.groups[g]].sort((a,b) => b.stats.w - a.stats.w || b.stats.pd - a.stats.pd);
+            return sorted.map(t => `
+                <tr class="border-b border-zinc-50 last:border-0 text-zinc-700">
+                    <td class="py-1 font-bold">${t.name}</td>
+                    <td class="py-1 text-center font-black text-[#F47C20]">${t.stats.w}</td>
+                    <td class="py-1 text-center font-medium">${t.stats.pd > 0 ? '+'+t.stats.pd : t.stats.pd}</td>
+                </tr>
+            `).join('');
+        }
+
+        function setScore(g, mid, tIdx, val) {
+            const currentScrollY = window.scrollY;
+            
+            const match = state.matches[g].find(x => x.id === mid);
+            let score = val === '' ? null : parseInt(val);
+            if (score !== null && score < 0) score = 0;
+            
+            if (tIdx === 1) match.s1 = score; else match.s2 = score;
+
+            state.groups[g].forEach(t => { t.stats = {w:0, pd:0, pos:0}; });
+            state.matches[g].forEach(m => {
+                if (m.s1 !== null && m.s2 !== null) {
+                    const a = state.groups[g].find(x => x.name === m.t1);
+                    const b = state.groups[g].find(x => x.name === m.t2);
+                    if (a && b) {
+                        a.stats.pd += (m.s1 - m.s2);
+                        b.stats.pd += (m.s2 - m.s1);
+                        if (m.s1 > m.s2) a.stats.w++; else if (m.s2 > m.s1) b.stats.w++;
+                    }
+                }
+            });
+
+            renderGroups();
+            renderCalendar();
+            updateRanking();
+            save();
+
+            window.scrollTo(0, currentScrollY);
+        }
+
+        function updateRanking() {
+            let ranked = [];
+            
+            for(let g in state.groups) {
+                const sorted = [...state.groups[g]].sort((a,b) => b.stats.w - a.stats.w || b.stats.pd - a.stats.pd);
+                sorted.forEach((t, i) => {
+                    ranked.push({...t, stats: {...t.stats, pos: i + 1, group: g}});
+                });
+            }
+
+            ranked.sort((a,b) => {
+                if (b.stats.w !== a.stats.w) return b.stats.w - a.stats.w;
+                if (b.stats.pd !== a.stats.pd) return b.stats.pd - a.stats.pd;
+                return a.stats.pos - b.stats.pos;
+            });
+
+            state.fullRanking = ranked;
+
+            const tbody = document.getElementById('ranking-table-body');
+            tbody.innerHTML = ranked.map((t, i) => {
+                let status = "Eliminato";
+                let rowColor = "text-zinc-400";
+                
+                if (i < 8) { status = "🏆 GOLD"; rowColor = "bg-orange-50/40 text-black font-bold"; }
+                else if (i < 16) { status = "🥈 SILVER"; rowColor = "bg-zinc-50 text-zinc-700"; }
+                else if (i < 24) { status = "🥉 BRONZE"; rowColor = "bg-amber-50/30 text-amber-900"; }
+
+                return `
+                    <tr class="border-b border-zinc-100 ${rowColor}">
+                        <td class="py-3 font-black text-black">${i+1}°</td>
+                        <td class="py-3 uppercase text-xs">${t.name}</td>
+                        <td class="py-3 text-center font-bold text-zinc-600">${t.stats.group}</td>
+                        <td class="py-3 text-center font-black">${t.stats.pos}° Posto</td>
+                        <td class="py-3 text-center">${t.stats.w}</td>
+                        <td class="py-3 text-center font-bold ${t.stats.pd >= 0 ? 'text-[#F47C20]' : 'text-zinc-500'}">${t.stats.pd > 0 ? '+'+t.stats.pd : t.stats.pd}</td>
+                        <td class="py-3 text-[10px] font-black italic tracking-wide">${status}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('btn-finalize-groups').onclick = () => {
+            if (!confirm("Sei sicuro? Assicurati che tutti i risultati dei gironi siano inseriti.")) return;
+            
+            const r = state.fullRanking;
+            
+            const buildBracket = (list) => {
+                const len = list.length;
+                const quarters = [];
+                for (let i = 0; i < 4; i++) {
+                    let t1 = '---';
+                    let t2 = '---';
+                    let target_t2_idx = len - 1 - i;
+                    
+                    if (i < len) {
+                        if (target_t2_idx > i) {
+                            t1 = list[i]?.name || '---';
+                            t2 = list[target_t2_idx]?.name || '---';
+                        } else if (target_t2_idx === i) {
+                            t1 = list[i]?.name || '---';
+                            t2 = '---';
+                        } else {
+                            t1 = '---';
+                            t2 = '---';
+                        }
+                    }
+                    quarters.push({ id: `q${i+1}`, t1: t1, t2: t2, s1: null, s2: null });
+                }
+                return quarters;
+            };
+
+            state.knockout = {
+                gold: { 
+                    q: buildBracket(r.slice(0, 8)), 
+                    s: [{id:'s1',t1:'?',t2:'?',s1:null,s2:null},{id:'s2',t1:'?',t2:'?',s1:null,s2:null}], 
+                    f: {id:'f1',t1:'?',t2:'?',s1:null,s2:null},
+                    f3: {id:'f3',t1:'?',t2:'?',s1:null,s2:null}
+                },
+                silver: { 
+                    q: buildBracket(r.slice(8, 16)), 
+                    s: [{id:'s1',t1:'?',t2:'?',s1:null,s2:null},{id:'s2',t1:'?',t2:'?',s1:null,s2:null}], 
+                    f: {id:'f1',t1:'?',t2:'?',s1:null,s2:null},
+                    f3: {id:'f3',t1:'?',t2:'?',s1:null,s2:null}
+                },
+                bronze: { 
+                    q: buildBracket(r.slice(16, 24)), 
+                    s: [{id:'s1',t1:'?',t2:'?',s1:null,s2:null},{id:'s2',t1:'?',t2:'?',s1:null,s2:null}], 
+                    f: {id:'f1',t1:'?',t2:'?',s1:null,s2:null},
+                    f3: {id:'f3',t1:'?',t2:'?',s1:null,s2:null}
+                }
+            };
+
+            document.getElementById('knockout-section').style.display = 'grid';
+            renderBrackets();
+            save();
+        };
+
+        function renderBrackets() {
+            const currentScrollY = window.scrollY;
+            ['gold', 'silver', 'bronze'].forEach(type => {
+                const b = state.knockout[type];
+                const container = document.getElementById(`${type}-bracket`);
+                if(!container) return;
+                
+                const matchHtml = (m, label, courtLabel) => `
+                    <div class="bracket-match bg-zinc-50 p-2 rounded-lg text-[10px] border border-zinc-200">
+                        <div class="flex justify-between items-center text-[8px] text-zinc-400 font-bold mb-1">
+                            <span class="tracking-tight uppercase">${label}</span>
+                            <span class="text-black bg-orange-100 px-1 rounded font-black text-[7px]">Campo ${courtLabel.split(' ')[1]}</span>
+                        </div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="truncate w-24 font-bold ${m.s1 !== null && m.s2 !== null && m.s1 > m.s2 ? 'text-[#F47C20] font-black' : 'text-zinc-800'}">${m.t1}</span>
+                            <input type="number" min="0" value="${m.s1??''}" onchange="updateKO('${type}','${m.id}',1,this.value)" class="w-8 border border-zinc-200 rounded text-center bg-white font-bold outline-none focus:border-[#F47C20]">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="truncate w-24 font-bold ${m.s1 !== null && m.s2 !== null && m.s2 > m.s1 ? 'text-[#F47C20] font-black' : 'text-zinc-800'}">${m.t2}</span>
+                            <input type="number" min="0" value="${m.s2??''}" onchange="updateKO('${type}','${m.id}',2,this.value)" class="w-8 border border-zinc-200 rounded text-center bg-white font-bold outline-none focus:border-[#F47C20]">
+                        </div>
+                    </div>
+                `;
+
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 gap-2">${b.q.map((m, i) => matchHtml(m, `QUARTI Q${i+1}`, `CAMPO ${i+1}`)).join('')}</div>
+                    <div class="my-3 border-t-2 border-dashed border-zinc-200"></div>
+                    <div class="grid grid-cols-2 gap-2">${b.s.map((m, i) => matchHtml(m, `SEMI S${i+1}`, `CAMPO ${i+1}`)).join('')}</div>
+                    <div class="my-3 border-t-2 border-dashed border-zinc-200"></div>
+                    <div class="space-y-2">
+                        ${matchHtml(b.f, 'FINALE 1°/2° POSTO', 'CAMPO 1')}
+                        ${matchHtml(b.f3, 'FINALE 3°/4° POSTO', 'CAMPO 2')}
+                    </div>
+                `;
+            });
+            window.scrollTo(0, currentScrollY);
+        }
+
+        function updateKO(type, mid, tIdx, val) {
+            const currentScrollY = window.scrollY;
+            const b = state.knockout[type];
+            let score = val === '' ? null : parseInt(val);
+            if (score !== null && score < 0) score = 0;
+            
+            let match = b.q.find(x => x.id === mid) || b.s.find(x => x.id === mid) || (b.f.id === mid ? b.f : null) || (b.f3.id === mid ? b.f3 : null);
+            if (!match) return;
+            
+            if (tIdx === 1) match.s1 = score; else match.s2 = score;
+
+            const isMatchComplete = (m) => {
+                if (m.t1 === '---' && m.t2 === '---') return true;
+                if (m.t1 !== '---' && m.t2 === '---') return true;
+                if (m.t2 !== '---' && m.t1 === '---') return true;
+                return m.s1 !== null && m.s2 !== null;
+            };
+
+            const getWin = (m) => {
+                if (m.t1 !== '---' && m.t2 === '---') return m.t1;
+                if (m.t2 !== '---' && m.t1 === '---') return m.t2;
+                if (m.s1 !== null && m.s2 !== null) {
+                    if (m.s1 > m.s2) return m.t1;
+                    if (m.s2 > m.s1) return m.t2;
+                }
+                return '---';
+            };
+
+            const getLose = (m) => {
+                if (m.t1 !== '---' && m.t2 === '---') return '---';
+                if (m.t2 !== '---' && m.t1 === '---') return '---';
+                if (m.s1 !== null && m.s2 !== null) {
+                    if (m.s1 > m.s2) return m.t2;
+                    if (m.s2 > m.s1) return m.t1;
+                }
+                return '---';
+            };
+
+            if (isMatchComplete(b.q[0]) && isMatchComplete(b.q[1]) && isMatchComplete(b.q[2]) && isMatchComplete(b.q[3])) {
+                const quarterWinners = [];
+                b.q.forEach(m => {
+                    if (m.t1 !== '---' || m.t2 !== '---') {
+                        let w = '---';
+                        let pd = -9999; 
+                        if (m.t1 !== '---' && m.t2 === '---') {
+                            w = m.t1;
+                        } else if (m.t2 !== '---' && m.t1 === '---') {
+                            w = m.t2;
+                        } else if (m.s1 !== null && m.s2 !== null) {
+                            if (m.s1 > m.s2) { w = m.t1; pd = m.s1 - m.s2; }
+                            else if (m.s2 > m.s1) { w = m.t2; pd = m.s2 - m.s1; }
+                        }
+                        if (w !== '---') {
+                            quarterWinners.push({ name: w, pd: pd });
+                        }
+                    }
+                });
+
+                quarterWinners.sort((a, b) => b.pd - a.pd);
+
+                if (quarterWinners.length >= 1) b.s[0].t1 = quarterWinners[0].name; else b.s[0].t1 = '---';
+                if (quarterWinners.length >= 4) b.s[0].t2 = quarterWinners[3].name; else b.s[0].t2 = '---';
+                if (quarterWinners.length >= 2) b.s[1].t1 = quarterWinners[1].name; else b.s[1].t1 = '---';
+                if (quarterWinners.length >= 3) b.s[1].t2 = quarterWinners[2].name; else b.s[1].t2 = '---';
+            }
+
+            if (isMatchComplete(b.s[0]) && isMatchComplete(b.s[1])) {
+                b.f.t1 = getWin(b.s[0]);
+                b.f.t2 = getWin(b.s[1]);
+                b.f3.t1 = getLose(b.s[0]);
+                b.f3.t2 = getLose(b.s[1]);
+            }
+
+            renderBrackets();
+            save();
+            window.scrollTo(0, currentScrollY);
+        }
+
+        document.getElementById('reset-btn').onclick = () => {
+            if(confirm("Sei sicuro di voler resettare l'intero torneo? I dati andranno persi definitamente.")) { 
+                localStorage.clear(); 
+                location.reload(); 
+            }
+        };
     </script>
 </body>
 </html>
