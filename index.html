@@ -185,40 +185,46 @@
             save();
         };
 
+        // --- NUOVA FUNZIONE DI IMPORTAZIONE AGGIORNATA ---
         document.getElementById('btn-import-sheet').onclick = () => {
             const text = document.getElementById('import-text').value.trim();
             if (!text) return alert("Incolla del testo valido prima!");
 
+            // Google Sheets e CSV: rileva se stiamo usando i Tab (copia diretta) o le virgole
+            const separator = text.includes('\t') ? '\t' : ',';
             const lines = text.split('\n');
             let count = 0;
 
             lines.forEach(line => {
-                let cols = line.split('\t');
+                if (!line.trim()) return; // Salta righe completamente vuote
+
+                let cols = [];
+                let current = '';
+                let inQuotes = false;
                 
-                if (cols.length < 5) {
-                    cols = [];
-                    let current = '';
-                    let inQuotes = false;
-                    for (let i = 0; i < line.length; i++) {
-                        let char = line[i];
-                        if (char === '"') {
-                            inQuotes = !inQuotes;
-                        } else if (char === ',' && !inQuotes) {
-                            cols.push(current.trim());
-                            current = '';
-                        } else {
-                            current += char;
-                        }
+                // Parser personalizzato per gestire correttamente i separatori dentro le virgolette
+                for (let i = 0; i < line.length; i++) {
+                    let char = line[i];
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === separator && !inQuotes) {
+                        cols.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
                     }
-                    cols.push(current.trim());
                 }
+                cols.push(current.trim());
                 
+                // Pulisce le virgolette residue dai singoli campi
                 cols = cols.map(c => c.replace(/^"|"$/g, '').trim());
                 
+                // Verifica la colonna 13 (indice 13 corrisponde alla 14esima colonna)
                 if (cols.length >= 14 && cols[13]) {
                     const teamNameCandidate = cols[13];
 
-                    if (teamNameCandidate.toLowerCase() === 'nome squadra' || line.includes('Informazioni cronologiche')) return;
+                    // Ignora le righe di intestazione standard di Google Forms
+                    if (teamNameCandidate.toLowerCase() === 'nome squadra' || line.includes('Informazioni cronologiche') || line.includes('Timestamp')) return;
 
                     state.teams.push({
                         id: Date.now() + Math.floor(Math.random() * 10000) + count,
@@ -234,6 +240,7 @@
             save();
             alert(`Importate con successo ${count} squadre ri-mappate correttamente!`);
         };
+        // --- FINE FUNZIONE DI IMPORTAZIONE ---
 
         function renderTeamList() {
             const list = document.getElementById('team-list');
